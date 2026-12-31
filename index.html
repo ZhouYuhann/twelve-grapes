@@ -20,31 +20,51 @@ dialog{width:min(90%,440px);border:1px solid #645f6c;background:#1d2a46;color:in
 @media(max-height:720px){main{padding:10px 0}canvas{height:185px}#grapes{margin:12px auto}h1{margin-top:10px}}
 </style>
 <main>
-<header><span>Las doce uvas</span><button id="sound">声音开启</button></header>
-<h1>十二颗幸运葡萄</h1>
-<div id="place">西班牙 · 马德里太阳门广场</div>
+<header><span lang="es">Las doce uvas</span><div class="actions"><button id="language" lang="en">English</button><button id="sound">声音开启</button></div></header>
+<h1 data-en="Twelve Lucky Grapes">十二颗幸运葡萄</h1>
+<div id="place" data-en="Puerta del Sol · Madrid, Spain">西班牙 · 马德里太阳门广场</div>
 <canvas id="sky" aria-label="夜空烟花下的钟楼"></canvas>
 <div id="time">23:59:32</div>
 <div id="status" role="status">准备好 12 颗葡萄</div>
 <p id="hint">听到零点第一声低钟，再吃第一颗</p>
 <div id="grapes"></div>
-<div class="actions"><button id="start">开始彩排</button><button id="local">本地午夜跨年</button></div>
-<footer><button id="guide">习俗与报时说明</button></footer>
+<div class="actions"><button id="start">开始彩排</button><button id="local" data-en="Local midnight">本地午夜跨年</button></div>
+<footer><button id="guide" data-en="The tradition and the chimes">习俗与报时说明</button></footer>
 </main>
-<dialog id="info"><button id="close">关闭</button><h2>西班牙的跨年夜</h2>
-<p>每年 12 月 31 日，西班牙人相聚迎接新年。每声正点钟吃一颗葡萄，12 颗代表来年的 12 个月，寄托着月月好运的愿望。</p>
-<p>午夜前 28 秒，钟楼金球下降，响起 8 秒的预铃。随后是四组双声预告钟（cuartos），这时先等一等。零点响起第一声低钟，之后每隔 3 秒响一次。第 12 声在零点后 33 秒响起。</p>
-<p>彩排从模拟午夜前 28 秒开始。选择本地午夜跨年，会按设备时间等到下一个零点。请保持页面在前台、屏幕亮起。钟声由程序合成，预告钟的组间隔采用模拟节奏。</p>
-<p>按自己的节奏慢慢吃，来不及就让钟声先走。</p>
-<a href="https://www.spain.info/en/calendar/new-years-eve/" target="_blank">西班牙旅游局</a> · <a href="https://www.rtve.es/noticias/20081231/el-ultimo-minuto-de-2008-tendra-un-segundo-mas/213812.shtml" target="_blank">RTVE 钟表师访谈</a>
+<dialog id="info"><button id="close" data-en="Close">关闭</button><h2 data-en="New Year’s Eve in Spain">西班牙的跨年夜</h2>
+<p data-en="On December 31, people across Spain welcome the new year by eating one grape with each midnight chime. Each of the twelve grapes represents a month of good luck in the year ahead.">每年 12 月 31 日，西班牙人相聚迎接新年。每声正点钟吃一颗葡萄，12 颗代表来年的 12 个月，寄托着月月好运的愿望。</p>
+<p data-en="With 28 seconds to go, the golden ball drops as bells ring for 8 seconds. Then come four pairs of warning chimes, called cuartos. Wait for the first deep strike at midnight. The clock strikes every 3 seconds, with the twelfth strike 33 seconds after midnight.">午夜前 28 秒，钟楼金球下降，响起 8 秒的预铃。随后是四组双声预告钟（cuartos），这时先等一等。零点响起第一声低钟，之后每隔 3 秒响一次。第 12 声在零点后 33 秒响起。</p>
+<p data-en="Practice starts 28 seconds before a simulated midnight. Local midnight uses your device’s clock and waits for the next midnight. Keep this page open and your screen awake. The app synthesizes the bells and simulates the spacing of the warning chimes.">彩排从模拟午夜前 28 秒开始。选择本地午夜跨年，会按设备时间等到下一个零点。请保持页面在前台、屏幕亮起。钟声由程序合成，预告钟的组间隔采用模拟节奏。</p>
+<p data-en="Eat at your own pace. It’s fine to let the bells get ahead of you.">按自己的节奏慢慢吃，来不及就让钟声先走。</p>
+<a href="https://www.spain.info/en/calendar/new-years-eve/" target="_blank" data-en="Spain Tourism">西班牙旅游局</a> · <a href="https://www.rtve.es/noticias/20081231/el-ultimo-minuto-de-2008-tendra-un-segundo-mas/213812.shtml" target="_blank" data-en="RTVE clockmaker interview">RTVE 钟表师访谈</a>
 </dialog>
 <script>
 const $=id=>document.getElementById(id)
+let english=false
+try{english=localStorage.getItem('grape-language')==='en'}catch{}
+const tr=(zh,en)=>english?en:zh
+const labels=Array.from(document.querySelectorAll('[data-en]'),el=>[el,el.textContent])
+const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 const grapes=Array.from({length:12},(_,n)=>{
  const item=document.createElement('figure')
- item.innerHTML='<i></i>'+(n+1)+'月'
  return $('grapes').appendChild(item)
 })
+function updateLanguage(){
+ document.documentElement.lang=tr('zh-CN','en')
+ document.title=tr('十二颗幸运葡萄 · 马德里跨年钟','Twelve Lucky Grapes · Madrid New Year’s Clock')
+ $('language').lang=tr('en','zh-CN')
+ $('language').textContent=tr('English','中文')
+ $('sky').setAttribute('aria-label',tr('夜空烟花下的钟楼','A clock tower beneath fireworks'))
+ for(const [el,zh] of labels)el.textContent=tr(zh,el.dataset.en)
+ grapes.forEach((item,n)=>item.innerHTML='<i></i>'+tr((n+1)+'月',months[n]))
+ updateControls()
+ render()
+}
+$('language').onclick=()=>{
+ english=!english
+ try{localStorage.setItem('grape-language',tr('zh-CN','en'))}catch{}
+ updateLanguage()
+}
 let ac,master,session,muted=false,mode='',midnight=0,lock,previous='',offset=-28
 const events=[]
 for(let n=0;n<32;n++)events.push([-28+n/4, n%2?990:740,0])
@@ -72,9 +92,14 @@ function audio(){
  master.gain.value=muted?0:1
  if(!muted)ac.resume()
 }
+function updateControls(){
+ $('sound').textContent=muted?tr('声音关闭','Sound off'):tr('声音开启','Sound on')
+ $('local').hidden=!!mode
+ $('start').textContent=mode?tr('结束报时','Stop'):offset>=36?tr('再来一次','Play again'):tr('开始彩排','Practice')
+}
 $('sound').onclick=()=>{
  muted=!muted
- $('sound').textContent=muted?'声音关闭':'声音开启'
+ updateControls()
  audio()
 }
 $('guide').onclick=()=>$('info').showModal()
@@ -95,9 +120,8 @@ function stop(){
  lock?.release()
  session?.disconnect()
  session=null
- $('local').hidden=false
- $('start').textContent='开始彩排'
  offset=-28
+ updateControls()
  render()
 }
 function start(local){
@@ -115,8 +139,7 @@ function start(local){
    if(mode==='practice' && next===0)midnight=Date.now()+28100
   })
  }
- $('local').hidden=true
- $('start').textContent='结束报时'
+ updateControls()
  keepAwake()
  tick()
 }
@@ -128,15 +151,27 @@ function clock(seconds){
 }
 function render(){
  const t=offset,number=t>=0?Math.min(12,1+Math.floor(t/3)):0
- const time=mode==='local'?new Date().toLocaleTimeString('zh-CN',{hour12:false}):clock(t)
+ const time=mode==='local'?new Date().toLocaleTimeString('en-GB',{hour12:false}):clock(t)
  if($('time').textContent!==time)$('time').textContent=time
- let title='准备好 12 颗葡萄',hint='听到零点第一声低钟，再吃第一颗'
- if(mode){
-  if(t< -28){title='等待本地午夜';hint='距离零点还有 '+clock(Math.ceil(-t))}
-  else if(t< -20){title='金球下降 · 先等等';hint='预铃响起，葡萄先拿在手里'}
-  else if(t<0){title='预告钟 '+Math.min(4,Math.floor((t+20)/4)+1)+' / 4';hint='双声预告钟，等零点再开始'}
-  else if(t<36){title='第 '+number+' 颗 · '+number+' 月';hint=number===1?'第一声正点钟，开始吃葡萄！':'跟着钟声，按自己的节奏慢慢吃'}
-  else{title='新年快乐！';hint='¡Feliz Año Nuevo!  愿你月月好运'}
+ let title=tr('准备好 12 颗葡萄','Get 12 grapes ready')
+ let hint=tr('听到零点第一声低钟，再吃第一颗','Eat the first grape at the first deep chime of midnight.')
+ if(t>=36){
+  title=tr('新年快乐！','Happy New Year!')
+  hint=tr('¡Feliz Año Nuevo!  愿你月月好运','Wishing you twelve months of good luck!')
+ }else if(mode){
+  if(t< -28){
+   title=tr('等待本地午夜','Waiting for local midnight')
+   hint=tr('距离零点还有 ','Time until midnight ')+clock(Math.ceil(-t))
+  }else if(t< -20){
+   title=tr('金球下降 · 先等等','The golden ball is dropping')
+   hint=tr('预铃响起，葡萄先拿在手里','Hold on to your grapes. The first chime is still to come.')
+  }else if(t<0){
+   title=tr('预告钟 ','Warning chimes ')+Math.min(4,Math.floor((t+20)/4)+1)+' / 4'
+   hint=tr('双声预告钟，等零点再开始','These bells ring in pairs. Wait for midnight.')
+  }else{
+   title=tr('第 '+number+' 颗 · '+number+' 月','Grape '+number+' · '+months[number-1])
+   hint=number===1?tr('第一声正点钟，开始吃葡萄！','Midnight! Time for your first grape.'):tr('跟着钟声，按自己的节奏慢慢吃','Follow the chimes at your own pace.')
+  }
  }
  const key=title+hint
  if(previous===key)return
@@ -156,12 +191,11 @@ function tick(){
  if(offset>=36){
   mode=''
   lock?.release()
-  $('start').textContent='再来一次'
-  $('local').hidden=false
+  updateControls()
  }
 }
 setInterval(tick,30)
-render()
+updateLanguage()
 const canvas=$('sky'),c=canvas.getContext('2d')
 function draw(now){
  const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,devicePixelRatio)
