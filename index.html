@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>十二颗幸运葡萄 · 马德里跨年钟</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101932;color:#fff6df;font:16px system-ui,sans-serif;text-align:center;min-height:100svh;display:grid;place-items:center}
+main{width:min(100%,850px);padding:18px 0 24px}header,footer,.actions{display:flex;justify-content:center;align-items:center;gap:12px}header{justify-content:space-between;margin:0 5%;font:italic 18px Georgia;color:#f6ce8a}
+button{border:1px solid #ffffff40;background:transparent;color:inherit;border-radius:30px;font:inherit;padding:10px 18px;cursor:pointer;touch-action:manipulation}button:hover{background:#ffffff16}header button,footer button{font:14px system-ui;padding:7px 14px}
+h1{font:600 clamp(30px,5vw,44px) "Songti SC",serif;letter-spacing:.08em;margin:22px 0 6px}#place{font-size:14px;color:#edc586;letter-spacing:2px}
+canvas{display:block;width:100%;height:clamp(205px,34svh,330px);margin:4px 0}
+#time{font:500 32px ui-monospace,monospace;letter-spacing:2px;color:#ffd58a;font-variant-numeric:tabular-nums}
+#status{font-size:clamp(19px,3vw,25px);margin:8px 0 3px;font-weight:600}#hint{color:#c2cee1;font-size:14px;min-height:1.5em;margin:0 12px}
+#grapes{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;max-width:650px;margin:24px auto;padding:0 5%}
+figure{margin:0;color:#b9c4d8;font-size:13px}i{display:block;margin:auto auto 6px;width:90%;max-width:36px;aspect-ratio:1;border-radius:50% 50% 48% 53%;background:radial-gradient(ellipse at 30% 23%,#ffffdf 0 4%,transparent 9%),radial-gradient(circle at 36% 32%,#e7f5a4,#9fc753 46%,#416737 84%,#9bb85f);box-shadow:inset 2px 3px 4px #ffffae77,0 3px 6px #060c2077;transition:.25s}
+.done i{opacity:.22;transform:scale(.78)}.active i{box-shadow:0 0 0 2px #ffe39b,0 0 20px #fbdf63;transform:scale(1.14)}.active{color:#ffda86;font-weight:bold}
+#start{background:#ffcf79;color:#30203a;font-weight:700;border:none;padding:14px 30px}#local{padding:13px 22px}footer{margin-top:15px;color:#c2cee1}footer button{border:0;text-decoration:underline;text-underline-offset:4px}
+dialog{width:min(90%,440px);border:1px solid #645f6c;background:#1d2a46;color:inherit;border-radius:22px;padding:22px;text-align:left;line-height:1.7}dialog::backdrop{background:#050a19bc}dialog h2{margin:0}a{color:#ffcf79}dialog button{float:right}
+@media(max-width:560px){#grapes{grid-template-columns:repeat(6,1fr);row-gap:12px;margin:18px auto;max-width:365px}i{max-width:31px}h1{margin-top:16px}header{font-size:16px}#time{font-size:27px}#start,#local{padding:12px 18px}footer{margin-top:8px}}
+@media(max-height:720px){main{padding:10px 0}canvas{height:185px}#grapes{margin:12px auto}h1{margin-top:10px}}
+</style>
+<main>
+<header><span>Las doce uvas</span><button id="sound">声音开启</button></header>
+<h1>十二颗幸运葡萄</h1>
+<div id="place">西班牙 · 马德里太阳门广场</div>
+<canvas id="sky" aria-label="夜空烟花下的钟楼"></canvas>
+<div id="time">23:59:32</div>
+<div id="status" role="status">准备好 12 颗葡萄</div>
+<p id="hint">听到零点第一声低钟，再吃第一颗</p>
+<div id="grapes"></div>
+<div class="actions"><button id="start">开始彩排</button><button id="local">本地午夜跨年</button></div>
+<footer><button id="guide">习俗与报时说明</button></footer>
+</main>
+<dialog id="info"><button id="close">关闭</button><h2>西班牙的跨年夜</h2>
+<p>每年 12 月 31 日，西班牙人相聚迎接新年。每声正点钟吃一颗葡萄，12 颗代表来年的 12 个月，寄托着月月好运的愿望。</p>
+<p>午夜前 28 秒，钟楼金球下降，响起 8 秒的预铃。随后是四组双声预告钟（cuartos），这时先等一等。零点响起第一声低钟，之后每隔 3 秒响一次。第 12 声在零点后 33 秒响起。</p>
+<p>彩排从模拟午夜前 28 秒开始。选择本地午夜跨年，会按设备时间等到下一个零点。请保持页面在前台、屏幕亮起。钟声由程序合成，预告钟的组间隔采用模拟节奏。</p>
+<p>按自己的节奏慢慢吃，来不及就让钟声先走。</p>
+<a href="https://www.spain.info/en/calendar/new-years-eve/" target="_blank">西班牙旅游局</a> · <a href="https://www.rtve.es/noticias/20081231/el-ultimo-minuto-de-2008-tendra-un-segundo-mas/213812.shtml" target="_blank">RTVE 钟表师访谈</a>
+</dialog>
+<script>
+const $=id=>document.getElementById(id)
+const grapes=Array.from({length:12},(_,n)=>{
+ const item=document.createElement('figure')
+ item.innerHTML='<i></i>'+(n+1)+'月'
+ return $('grapes').appendChild(item)
+})
+let ac,master,session,muted=false,mode='',midnight=0,lock,previous='',offset=-28
+const events=[]
+for(let n=0;n<32;n++)events.push([-28+n/4, n%2?990:740,0])
+for(let n=0;n<4;n++)events.push([-20+n*4,660,1],[-19+n*4,495,1])
+for(let n=0;n<12;n++)events.push([n*3,196,2])
+function bell(at,f,type){
+ const duration=[.55,2,6][type]
+ for(const [ratio,volume] of [[.5,.15],[1,.6],[1.2,.18],[1.5,.1],[2.01,.27],[2.7,.13],[3.9,.08],[5.4,.04]]){
+  const oscillator=ac.createOscillator(),gain=ac.createGain()
+  oscillator.frequency.value=f*ratio
+  gain.gain.setValueAtTime(0,at)
+  gain.gain.linearRampToValueAtTime(volume*[.11,.35,.58][type],at+.006)
+  gain.gain.exponentialRampToValueAtTime(.0001,at+duration/(1+ratio*.21))
+  oscillator.connect(gain).connect(session)
+  oscillator.start(at)
+  oscillator.stop(at+duration)
+ }
+}
+function audio(){
+ if(!ac){
+  ac=new AudioContext()
+  master=ac.createGain()
+  master.connect(ac.destination)
+ }
+ master.gain.value=muted?0:1
+ if(!muted)ac.resume()
+}
+$('sound').onclick=()=>{
+ muted=!muted
+ $('sound').textContent=muted?'声音关闭':'声音开启'
+ audio()
+}
+$('guide').onclick=()=>$('info').showModal()
+$('close').onclick=()=>$('info').close()
+async function keepAwake(){
+ if(!navigator.wakeLock||lock||!mode)return
+ try{
+  const current=await navigator.wakeLock.request('screen')
+  if(!mode){current.release();return}
+  lock=current
+  current.onrelease=()=>{if(lock===current)lock=null}
+ }catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAwake()})
+let next=0
+function stop(){
+ mode=''
+ lock?.release()
+ session?.disconnect()
+ session=null
+ $('local').hidden=false
+ $('start').textContent='开始彩排'
+ offset=-28
+ render()
+}
+function start(local){
+ audio()
+ if(session)session.disconnect()
+ session=ac.createGain()
+ session.connect(master)
+ next=0
+ mode=local?'local':'practice'
+ const date=new Date()
+ date.setHours(24,0,0,0)
+ midnight=local?date.getTime():Date.now()+28100
+ if(!local){
+  ac.resume().then(()=>{
+   if(mode==='practice' && next===0)midnight=Date.now()+28100
+  })
+ }
+ $('local').hidden=true
+ $('start').textContent='结束报时'
+ keepAwake()
+ tick()
+}
+$('start').onclick=()=>mode?stop():start(false)
+$('local').onclick=()=>start(true)
+function clock(seconds){
+ const s=(86400+Math.floor(seconds))%86400
+ return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+function render(){
+ const t=offset,number=t>=0?Math.min(12,1+Math.floor(t/3)):0
+ const time=mode==='local'?new Date().toLocaleTimeString('zh-CN',{hour12:false}):clock(t)
+ if($('time').textContent!==time)$('time').textContent=time
+ let title='准备好 12 颗葡萄',hint='听到零点第一声低钟，再吃第一颗'
+ if(mode){
+  if(t< -28){title='等待本地午夜';hint='距离零点还有 '+clock(Math.ceil(-t))}
+  else if(t< -20){title='金球下降 · 先等等';hint='预铃响起，葡萄先拿在手里'}
+  else if(t<0){title='预告钟 '+Math.min(4,Math.floor((t+20)/4)+1)+' / 4';hint='双声预告钟，等零点再开始'}
+  else if(t<36){title='第 '+number+' 颗 · '+number+' 月';hint=number===1?'第一声正点钟，开始吃葡萄！':'跟着钟声，按自己的节奏慢慢吃'}
+  else{title='新年快乐！';hint='¡Feliz Año Nuevo!  愿你月月好运'}
+ }
+ const key=title+hint
+ if(previous===key)return
+ previous=key
+ $('status').textContent=title
+ $('hint').textContent=hint
+ grapes.forEach((g,n)=>g.className=n+1<number||t>=36?'done':n+1===number?'active':'')
+}
+function tick(){
+ if(!mode)return
+ offset=(Date.now()-midnight)/1000
+ while(next<events.length && events[next][0]<=offset+.16){
+  const [time,f,type]=events[next++]
+  if(time>offset-.25&&ac.state==='running')bell(ac.currentTime+Math.max(0,time-offset),f,type)
+ }
+ render()
+ if(offset>=36){
+  mode=''
+  lock?.release()
+  $('start').textContent='再来一次'
+  $('local').hidden=false
+ }
+}
+setInterval(tick,30)
+render()
+const canvas=$('sky'),c=canvas.getContext('2d')
+function draw(now){
+ const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,devicePixelRatio)
+ if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+  canvas.width=Math.round(w*d)
+  canvas.height=Math.round(h*d)
+ }
+ c.setTransform(d,0,0,d,w*d/2,0)
+ c.clearRect(-w/2,0,w,h)
+ const scale=h/300
+ c.scale(scale,scale)
+ const edge=w/scale/2
+ function circle(x,y,r,color){
+  c.fillStyle=color
+  c.beginPath()
+  c.arc(x,y,r,0,Math.PI*2)
+  c.fill()
+ }
+ function rect(x,y,a,b,color){c.fillStyle=color;c.fillRect(x,y,a,b)}
+ function line(x,y,X,Y,color,size){
+  c.strokeStyle=color;c.lineWidth=size;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()
+ }
+ const gold='#ffd18c',dark='#18223a',light='#ffe7b5'
+ const sky=c.createRadialGradient(0,240,10,0,240,edge*.92)
+ sky.addColorStop(0,'#9f5462');sky.addColorStop(.48,'#393359');sky.addColorStop(1,'#101932')
+ rect(-edge,0,edge*2,300,sky)
+ for(let i=0;i<120;i++)circle(Math.sin(i*43.2)*edge,Math.abs(Math.cos(i*34.7))*260,1+.45*Math.sin(i+now*.002),'#ffe6b688')
+ for(const [side,y,r,color] of [[-1,99,65,gold],[1,133,72,'#ff9c8a'],[1,46,28,light],[-1,191,34,'#c8c0ff']]){
+  const x=side*Math.min(edge*.58,245)
+  const p=offset>=0?(now*.00045+y*.01)%1:.72
+  for(let i=0;i<44;i++){
+   const angle=i*2.4,length=r*p*(.72+.28*Math.cos(i*13))
+   const X=Math.cos(angle),Y=Math.sin(angle)
+   c.globalAlpha=1-p*.82
+   line(x+X*length*.68,y+Y*length*.68,x+X*length,y+Y*length,color,1.2)
+   circle(x+X*length,y+Y*length,1.6,color)
+  }
+  c.globalAlpha=1
+ }
+ for(let x=-edge;x<edge;x+=42){
+  const y=252+20*Math.sin(x*12)
+  rect(x,y,41,300-y,'#1d213c')
+  for(let j=0;j<3;j++)rect(x+6+j*12,y+9,6,12,j%2?gold:'#d88465')
+ }
+ rect(-84,115,168,190,'#bd6f56')
+ rect(-69,115,138,190,'#edac73')
+ for(const x of [-80,-63,56,73])rect(x,118,7,180,light)
+ for(const y of [114,125,262,278]){
+  rect(-92,y,184,10,'#6e3e44')
+  rect(-92,y,184,5,light)
+ }
+ rect(-51,66,102,49,dark)
+ for(const x of [-47,-21,15,41])rect(x,63,6,52,gold)
+ circle(0,91,16,'#ba733a')
+ rect(-15,92,30,11,'#ba733a')
+ rect(-21,102,42,5,gold)
+ c.fillStyle='#774052';c.beginPath();c.moveTo(-60,65);c.quadraticCurveTo(-22,57,0,31);c.quadraticCurveTo(22,57,60,65);c.fill()
+ rect(-60,64,120,5,gold)
+ line(0,12,0,41,gold,2)
+ circle(0,13+22*Math.min(1,Math.max(0,(offset+28)/8)),8,gold)
+ circle(0,195,64,'#713e46');circle(0,195,60,gold);circle(0,195,56,dark);circle(0,195,52,'#fff3d5')
+ c.textAlign='center';c.textBaseline='middle';c.font='bold 12px Georgia'
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6
+  c.fillStyle=dark
+  c.fillText(['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'][i],41*Math.sin(a),195-41*Math.cos(a))
+ }
+ const current=new Date()
+ const seconds=mode==='local'?current.getHours()*3600+current.getMinutes()*60+current.getSeconds()+current.getMilliseconds()/1000:offset
+ for(const [a,r,color,size] of [[seconds/43200,23,dark,5],[seconds/3600,32,dark,3],[seconds/60,47,'#b33937',1.5]]){
+  line(0,195,Math.sin(a*2*Math.PI)*r,195-Math.cos(a*2*Math.PI)*r,color,size)
+ }
+ circle(0,195,4,dark)
+ const fade=c.createLinearGradient(0,258,0,300)
+ fade.addColorStop(0,'#10193200');fade.addColorStop(1,'#101932')
+ rect(-edge,258,edge*2,42,fade)
+ requestAnimationFrame(draw)
+}
+requestAnimationFrame(draw)
+</script>
+</html>
