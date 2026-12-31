@@ -18,9 +18,27 @@ figure{margin:0;color:#b9c4d8;font-size:13px}i{display:block;margin:auto auto 6p
 dialog{width:min(90%,440px);border:1px solid #645f6c;background:#1d2a46;color:inherit;border-radius:22px;padding:22px;text-align:left;line-height:1.7}dialog::backdrop{background:#050a19bc}dialog h2{margin:0}a{color:#ffcf79}dialog button{float:right}
 @media(max-width:560px){#grapes{grid-template-columns:repeat(6,1fr);row-gap:12px;margin:18px auto;max-width:365px}i{max-width:31px}h1{margin-top:16px}header{font-size:16px}#time{font-size:27px}#start,#local{padding:12px 18px}footer{margin-top:8px}}
 @media(max-height:720px){main{padding:10px 0}canvas{height:185px}#grapes{margin:12px auto}h1{margin-top:10px}}
+#languages{display:flex;gap:2px;padding:3px;border-radius:28px;background:#ffffff10;border:1px solid #ffffff40}
+#languages button{border:0;color:#fff6df;min-height:36px}
+#languages button[aria-pressed="true"]{background:#ffcf79;color:#30203a;font-weight:700}
+@media(max-width:560px){
+ header{margin:0 4%;gap:6px}
+ header>span{display:none}
+ #languages button{min-height:44px;padding:8px 16px}
+ #sound{min-height:44px;padding:8px 12px}
+ h1{font-size:clamp(24px,7.6vw,32px);letter-spacing:.035em}
+ main{padding-top:max(12px,env(safe-area-inset-top))}
+}
 </style>
 <main>
-<header><span lang="es">Las doce uvas</span><div class="actions"><button id="language" lang="en">English</button><button id="sound">声音开启</button></div></header>
+<header>
+ <span lang="es">Las doce uvas</span>
+ <div id="languages" role="group" aria-label="语言 / Language">
+  <button id="zh" lang="zh-CN" aria-pressed="true">中文</button>
+  <button id="en" lang="en" aria-pressed="false">English</button>
+ </div>
+ <button id="sound">声音开启</button>
+</header>
 <h1 data-en="Twelve Lucky Grapes">十二颗幸运葡萄</h1>
 <div id="place" data-en="Puerta del Sol · Madrid, Spain">西班牙 · 马德里太阳门广场</div>
 <canvas id="sky" aria-label="夜空烟花下的钟楼"></canvas>
@@ -52,19 +70,22 @@ const grapes=Array.from({length:12},(_,n)=>{
 function updateLanguage(){
  document.documentElement.lang=tr('zh-CN','en')
  document.title=tr('十二颗幸运葡萄 · 马德里跨年钟','Twelve Lucky Grapes · Madrid New Year’s Clock')
- $('language').lang=tr('en','zh-CN')
- $('language').textContent=tr('English','中文')
+ $('zh').setAttribute('aria-pressed',String(!english))
+ $('en').setAttribute('aria-pressed',String(english))
  $('sky').setAttribute('aria-label',tr('夜空烟花下的钟楼','A clock tower beneath fireworks'))
  for(const [el,zh] of labels)el.textContent=tr(zh,el.dataset.en)
  grapes.forEach((item,n)=>item.innerHTML='<i></i>'+tr((n+1)+'月',months[n]))
  updateControls()
  render()
 }
-$('language').onclick=()=>{
- english=!english
+function selectLanguage(useEnglish){
+ if(english===useEnglish)return
+ english=useEnglish
  try{localStorage.setItem('grape-language',tr('zh-CN','en'))}catch{}
  updateLanguage()
 }
+$('zh').onclick=()=>selectLanguage(false)
+$('en').onclick=()=>selectLanguage(true)
 let ac,master,session,muted=false,mode='',midnight=0,lock,previous='',offset=-28
 const events=[]
 for(let n=0;n<32;n++)events.push([-28+n/4, n%2?990:740,0])
